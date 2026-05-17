@@ -72,10 +72,10 @@ export default function AnalysisPage() {
   const scoreColor = getScoreColor(analysis.score);
 
   const pillars = [
-    { name: 'Discipline', current: analysis.breakdown.discipline, max: 30, color: '#9d4edd' },
-    { name: 'Épargne', current: analysis.breakdown.savings, max: 30, color: '#38b000' },
-    { name: 'Risque', current: analysis.breakdown.behavior, max: 20, color: '#ffb703' },
-    { name: 'Objectifs', current: analysis.breakdown.goals, max: 20, color: '#00b4d8' },
+    { name: 'Discipline', current: analysis?.breakdown?.discipline || 0, max: 30, color: '#9d4edd' },
+    { name: 'Épargne', current: analysis?.breakdown?.savings || 0, max: 30, color: '#38b000' },
+    { name: 'Risque', current: analysis?.breakdown?.behavior || 0, max: 20, color: '#ffb703' },
+    { name: 'Objectifs', current: analysis?.breakdown?.goals || 0, max: 20, color: '#00b4d8' },
   ];
 
   return (
@@ -149,7 +149,7 @@ export default function AnalysisPage() {
           </h3>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            {analysis.alerts.map((alert, i) => {
+            {(analysis?.alerts || []).map((alert, i) => {
               let bg = 'var(--color-dark-blue-2)';
               let border = 'transparent';
               if (alert.type === 'danger') { bg = 'rgba(208, 0, 0, 0.05)'; border = 'rgba(208, 0, 0, 0.2)'; }

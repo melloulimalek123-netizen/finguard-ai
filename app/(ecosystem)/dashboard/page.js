@@ -153,7 +153,7 @@ export default function DashboardPage() {
             <AlertTriangle size={24} /> Détection de Gaspillage
           </h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            {data.wasteData.alerts.map((alert, i) => (
+            {data.wasteData?.alerts?.map((alert, i) => (
               <div key={i} style={{ background: 'rgba(208, 0, 0, 0.1)', borderLeft: '4px solid var(--color-red)', padding: '1rem 1.5rem', borderRadius: '12px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
                   <strong style={{ color: 'white' }}>{alert.description}</strong>
@@ -201,15 +201,15 @@ export default function DashboardPage() {
           <div style={{ height: '250px' }}>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={data.expensesByCategory} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value" stroke="none">
-                  {data.expensesByCategory.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
+                <Pie data={data.expensesByCategory || []} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value" stroke="none">
+                  {(data.expensesByCategory || []).map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
                 </Pie>
                 <RechartsTooltip contentStyle={{ background: 'var(--color-dark-blue-2)', border: '1px solid var(--color-purple)' }} itemStyle={{ color: 'white' }} />
               </PieChart>
             </ResponsiveContainer>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: '150px', overflowY: 'auto' }}>
-            {data.expensesByCategory.map((item, i) => (
+            {(data.expensesByCategory || []).map((item, i) => (
               <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: COLORS[i % COLORS.length] }} />
@@ -226,7 +226,7 @@ export default function DashboardPage() {
           <h3 style={{ marginBottom: '1rem', fontSize: '1.1rem' }}>Évolution financière</h3>
           <div style={{ height: '350px' }}>
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={data.evolution} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
+              <LineChart data={data.evolution || []} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
                 <XAxis dataKey="month" stroke="var(--color-text-muted)" />
                 <YAxis stroke="var(--color-text-muted)" />

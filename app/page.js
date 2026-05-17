@@ -23,7 +23,7 @@ export default function Home() {
       const data = await res.json();
       if (res.ok) {
         login(data.user, data.token);
-        router.push('/dashboard');
+        router.push('/onboarding');
       } else {
         throw new Error(data.error || 'Erreur lors de la création de la démo');
       }

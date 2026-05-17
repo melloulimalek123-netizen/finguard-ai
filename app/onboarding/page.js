@@ -6,20 +6,20 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import { useAppContext } from '@/context/AppContext';
 
 const QUESTIONS = [
-  { id: 'incomeLevel', qs: 'Quel est votre revenu mensuel approximatif ?', type: 'select', options: ['< 1500€', '1500€ - 3000€', '3000€ - 5000€', '> 5000€'] },
-  { id: 'spendingHabit', qs: 'Quel pourcentage de votre revenu dépensez-vous chaque mois ?', type: 'select', options: ['< 50%', '50% - 75%', '75% - 90%', '> 90%'] },
-  { id: 'needsVsWants', qs: 'Préférez-vous dépenser pour des besoins ou pour des plaisirs ?', type: 'select', options: ['Principalement des besoins', 'Équilibré', 'Principalement des plaisirs'] },
-  { id: 'impulsivityLevel', qs: 'À quelle fréquence faites-vous des achats impulsifs ?', type: 'select', options: ['Jamais', 'Rarement', 'Parfois', 'Souvent', 'Très souvent'] },
-  { id: 'hasSpecificGoal', qs: 'Avez-vous un objectif financier précis ?', type: 'select', options: ['Oui, très précis', 'J\'ai une idée vague', 'Non, pas du tout'] },
-  { id: 'savesMonthly', qs: 'Épargnez-vous chaque mois ?', type: 'select', options: ['Oui, régulièrement', 'Oui, parfois', 'Non, rarement', 'Jamais'] },
-  { id: 'riskTolerance', qs: 'Quelle est votre tolérance au risque financier ?', type: 'select', options: ['Très faible (sécurité d\'abord)', 'Faible', 'Modérée', 'Élevée', 'Très élevée (investissements risqués)'] },
-  { id: 'planningLevel', qs: 'Planifiez-vous vos dépenses à l\'avance ?', type: 'select', options: ['Toujours (Budget strict)', 'Parfois (Grandes dépenses)', 'Rarement', 'Jamais'] },
-  { id: 'financialWorry', qs: 'Quelle est votre plus grande inquiétude financière ?', type: 'select', options: ['Manquer d\'argent', 'Ne pas pouvoir prendre ma retraite', 'Urgences imprévues', 'L\'inflation', 'Aucune inquiétude'] },
-  { id: 'financialGoal', qs: 'Quel est votre objectif principal ?', type: 'select', options: ['Sécurité financière', 'Retraite', 'Investissement', 'Liberté financière'] },
+  { id: 'age', qs: 'Quel est votre âge ?', type: 'select', options: ['< 25 ans', '25 - 35 ans', '36 - 50 ans', '> 50 ans'] },
+  { id: 'status', qs: 'Quel est votre statut actuel ?', type: 'select', options: ['Étudiant', 'Salarié', 'Indépendant / Entrepreneur', 'Retraité', 'Sans emploi'] },
+  { id: 'income', qs: 'Quel est votre revenu mensuel net approximatif ?', type: 'select', options: ['< 1500 €', '1500 € - 3000 €', '3000 € - 5000 €', '> 5000 €'] },
+  { id: 'savingsRate', qs: 'Quel pourcentage de votre revenu épargnez-vous chaque mois ?', type: 'select', options: ['0 % (Rien)', '< 10 %', '10 % - 20 %', '> 20 %'] },
+  { id: 'biggestExpense', qs: 'Quelle est votre plus grande dépense mensuelle (hors logement) ?', type: 'select', options: ['Nourriture / Courses', 'Loisirs / Sorties', 'Shopping / Achats divers', 'Transports / Voiture'] },
+  { id: 'debt', qs: 'Avez-vous des dettes en cours ?', type: 'select', options: ['Aucune dette', 'Crédit immobilier', 'Crédit consommation / Auto', 'Dettes étudiantes'] },
+  { id: 'goal', qs: 'Quel est votre objectif financier principal à ce jour ?', type: 'select', options: ['Sécurité (Fonds d\'urgence)', 'Achat immobilier', 'Investissement / Retraite', 'Voyager / Profiter'] },
+  { id: 'habits', qs: 'Comment décririez-vous vos habitudes de dépenses ?', type: 'select', options: ['Très prudent (je calcule tout)', 'Équilibré (je me fais plaisir raisonnablement)', 'Dépensier impulsif (j\'achète sur le coup de l\'émotion)'] },
+  { id: 'stress', qs: 'Êtes-vous stressé par la gestion de votre argent ?', type: 'select', options: ['Pas du tout', 'Parfois, en fin de mois', 'Très souvent'] },
+  { id: 'improvement', qs: 'Que voulez-vous que Fin.AI vous aide à améliorer en priorité ?', type: 'select', options: ['Moins gaspiller (détecter les dépenses inutiles)', 'Mieux investir mon argent', 'Me forcer à épargner plus', 'M\'aider à rembourser mes dettes'] },
 ];
 
 const FEEDBACKS = [
-  "Intéressant...", "C'est noté.", "Parfait.", "Compris.", "Ah, d'accord !", "Excellente réflexion.", "On avance bien.", "Plus que quelques questions...", "Dernière ligne droite !", "Presque fini..."
+  "Très bien.", "C'est noté.", "Intéressant.", "Parfait.", "Compris.", "Excellente réflexion.", "On avance bien.", "Plus que quelques questions...", "Dernière ligne droite !", "Presque fini..."
 ];
 
 export default function OnboardingPage() {
@@ -34,7 +34,7 @@ export default function OnboardingPage() {
   const [resultData, setResultData] = useState(null);
   
   const router = useRouter();
-  const { token } = useAppContext();
+  const { token, user, login } = useAppContext();
 
   const handleSelect = (answer) => {
     if (transitioning) return;
@@ -70,6 +70,11 @@ export default function OnboardingPage() {
 
       if (!res.ok) throw new Error('Failed to save profile');
       const data = await res.json();
+      
+      // Update Context with the new JWT that contains the dynamic Profile
+      if (data.token) {
+        login(user, data.token);
+      }
       
       setTimeout(() => {
         setResultData(data.result);
@@ -204,7 +209,7 @@ export default function OnboardingPage() {
               </svg>
             </div>
             <h2>Analyse de votre profil...</h2>
-            <p style={{ color: 'var(--color-text-muted)' }}>Mise en place de votre IA personnelle</p>
+            <p style={{ color: 'var(--color-text-muted)' }}>Mise en place de votre IA personnelle FinGuard</p>
           </div>
         )}
 
@@ -225,7 +230,7 @@ export default function OnboardingPage() {
             </p>
             
             <p style={{ color: 'var(--color-text-muted)', marginBottom: '3rem', fontSize: '1.1rem' }}>
-              Voici votre score d'évaluation initial :
+              Voici votre score de santé financière initial :
             </p>
 
             <div style={{ 
@@ -258,4 +263,3 @@ export default function OnboardingPage() {
     </ProtectedRoute>
   );
 }
-

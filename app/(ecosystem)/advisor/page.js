@@ -110,7 +110,7 @@ export default function AdvisorPage() {
                 
                 {m.cards && m.cards.length > 0 && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: m.text ? '1rem' : '0' }}>
-                    {m.cards.map((card, cIdx) => (
+                    {(m.cards || []).map((card, cIdx) => (
                       <div key={cIdx} style={{ background: 'rgba(0,0,0,0.2)', borderRadius: '12px', padding: '1rem', borderLeft: '3px solid var(--color-purple)' }}>
                         <div style={{ marginBottom: '0.5rem' }}><strong>👀 Observation : </strong><span style={{color: 'var(--color-text-main)'}}>{card.observation}</span></div>
                         <div style={{ marginBottom: '0.5rem' }}><strong>🔍 Diagnostic : </strong><span style={{color: 'var(--color-text-main)'}}>{card.diagnosis}</span></div>

@@ -31,9 +31,10 @@ export default function GoalsPage() {
       });
       if (res.ok) {
         const data = await res.json();
-        setGoals(data.goals);
-        if (data.goals.length > 0 && !selectedGoal) {
-          setSelectedGoal(data.goals[0].id);
+        const loadedGoals = data.goals || [];
+        setGoals(loadedGoals);
+        if (loadedGoals.length > 0 && !selectedGoal) {
+          setSelectedGoal(loadedGoals[0].id);
         }
       }
     } catch (err) {
