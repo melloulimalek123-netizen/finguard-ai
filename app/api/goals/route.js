@@ -1,4 +1,3 @@
-import db from '@/lib/db';
 import jwt from 'jsonwebtoken';
 import { NextResponse } from 'next/server';
 import { analyzeFinancialData } from '@/lib/engines/analyticsEngine';
@@ -6,32 +5,36 @@ import { generatePredictions } from '@/lib/engines/predictionEngine';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'finguard_super_secret_key_123';
 
-function getUserId(request) {
+function getDecodedToken(request) {
   const authHeader = request.headers.get('Authorization');
   if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
   try {
     const token = authHeader.split(' ')[1];
     const decoded = jwt.verify(token, JWT_SECRET);
-    return decoded.userId;
+    return decoded;
   } catch {
     return null;
   }
 }
 
 export async function GET(request) {
-  const userId = getUserId(request);
-  if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const decoded = getDecodedToken(request);
+  if (!decoded) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
-    const goals = db.prepare('SELECT * FROM goals WHERE userId = ? ORDER BY createdAt DESC').all(userId);
-    const transactions = db.prepare('SELECT * FROM transactions WHERE userId = ?').all(userId);
-    const profile = db.prepare('SELECT * FROM behavior_profiles WHERE userId = ?').get(userId);
+    const profileData = decoded.profileData || {};
+    const goals = profileData.goals || [];
+    const transactions = profileData.transactions || [];
+    
+    // Add id to goals dynamically for predictions engine
+    const mappedGoals = goals.map((g, idx) => ({ ...g, id: idx + 1, createdAt: new Date() }));
 
-    const analytics = analyzeFinancialData(transactions, profile?.incomeLevel);
-    const predictions = generatePredictions(analytics, goals);
+    const incomeLevel = profileData.income?.toString() || '3000';
+    const analytics = analyzeFinancialData(transactions, incomeLevel);
+    const predictions = generatePredictions(analytics, mappedGoals);
 
     // Merge predictions into goals
-    const annotatedGoals = goals.map(g => {
+    const annotatedGoals = mappedGoals.map(g => {
       const proj = predictions.goalsProjections.find(p => p.id === g.id);
       return { ...g, projection: proj || null };
     });
@@ -43,8 +46,8 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  const userId = getUserId(request);
-  if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const decoded = getDecodedToken(request);
+  if (!decoded) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
     const { goalName, goalType, targetAmount, deadline } = await request.json();
@@ -53,22 +56,16 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    const typeToUse = goalType || 'Custom goal';
-
-    const info = db.prepare(`
-      INSERT INTO goals (userId, goalName, goalType, targetAmount, deadline) 
-      VALUES (?, ?, ?, ?, ?)
-    `).run(userId, goalName, typeToUse, targetAmount, deadline);
-
-    return NextResponse.json({ message: 'Goal created', id: info.lastInsertRowid }, { status: 201 });
+    // Mock API Success
+    return NextResponse.json({ message: 'Goal created (Mock)', id: 999 }, { status: 201 });
   } catch (error) {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
 
 export async function PUT(request) {
-  const userId = getUserId(request);
-  if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const decoded = getDecodedToken(request);
+  if (!decoded) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
     const { goalId, addedAmount } = await request.json();
@@ -77,28 +74,8 @@ export async function PUT(request) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    const dbTx = db.transaction(() => {
-      // 1. Update the goal amount
-      const result = db.prepare('UPDATE goals SET currentAmount = currentAmount + ? WHERE id = ? AND userId = ?')
-        .run(addedAmount, goalId, userId);
-
-      if (result.changes === 0) {
-        throw new Error('Goal not found or unauthorized');
-      }
-
-      // Fetch the goal to get its name
-      const goal = db.prepare('SELECT goalName FROM goals WHERE id = ?').get(goalId);
-
-      // 2. Insert the corresponding SAVINGS_DEPOSIT transaction
-      db.prepare(`
-        INSERT INTO transactions (userId, type, category, amount, description)
-        VALUES (?, 'SAVINGS_DEPOSIT', 'Épargne Objectif', ?, ?)
-      `).run(userId, addedAmount, `Dépôt: ${goal.goalName}`);
-    });
-
-    dbTx();
-
-    return NextResponse.json({ message: 'Goal updated and savings recorded' }, { status: 200 });
+    // Mock API Success
+    return NextResponse.json({ message: 'Goal updated and savings recorded (Mock)' }, { status: 200 });
   } catch (error) {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }

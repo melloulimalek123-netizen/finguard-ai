@@ -15,12 +15,17 @@ export default function DashboardPage() {
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    let timeoutId;
+    let isMounted = true;
+    
     const fetchDashboard = async () => {
       try {
+        setLoading(true);
         const res = await fetch('/api/dashboard', {
           headers: { 'Authorization': `Bearer ${token}` }
         });
+        
+        if (!isMounted) return;
+        
         if (res.ok) {
           const json = await res.json();
           setData(json);
@@ -29,24 +34,20 @@ export default function DashboardPage() {
         }
       } catch (err) {
         console.error(err);
-        setError(true);
+        if (isMounted) setError(true);
       } finally {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       }
     };
 
     if (token) {
       fetchDashboard();
-      timeoutId = setTimeout(() => {
-        if (loading) {
-          setLoading(false);
-          setError(true);
-        }
-      }, 10000); // 10s timeout
     }
     
-    return () => clearTimeout(timeoutId);
-  }, [token, loading]);
+    return () => {
+      isMounted = false;
+    };
+  }, [token]);
 
   if (loading) {
     return (

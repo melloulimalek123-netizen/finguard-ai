@@ -1,4 +1,3 @@
-import db from '@/lib/db';
 import jwt from 'jsonwebtoken';
 import { NextResponse } from 'next/server';
 import { evaluateUser } from '@/lib/engines/aiEngine';
@@ -8,26 +7,34 @@ import { simulateFutureImpact } from '@/lib/engines/predictionEngine';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'finguard_super_secret_key_123';
 
-function getUserId(request) {
+function getDecodedToken(request) {
   const authHeader = request.headers.get('Authorization');
   if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
   try {
     const token = authHeader.split(' ')[1];
     const decoded = jwt.verify(token, JWT_SECRET);
-    return decoded.userId;
+    return decoded;
   } catch {
     return null;
   }
 }
 
 export async function GET(request) {
-  const userId = getUserId(request);
-  if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const decoded = getDecodedToken(request);
+  if (!decoded) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
-    const profile = db.prepare('SELECT * FROM behavior_profiles WHERE userId = ?').get(userId);
-    const transactions = db.prepare('SELECT * FROM transactions WHERE userId = ?').all(userId);
-    const goalsList = db.prepare('SELECT * FROM goals WHERE userId = ?').all(userId);
+    const profileData = decoded.profileData || {};
+    
+    const profile = profileData.type ? {
+      incomeLevel: profileData.income?.toString() || '3000',
+      spendingHabit: profileData.habit || 'Équilibré',
+      impulsivityLevel: profileData.impulsivity || 'Modérée',
+      riskTolerance: profileData.risk || 'Modérée',
+    } : null;
+    
+    const transactions = profileData.transactions || [];
+    const goalsList = profileData.goals || [];
 
     // Call the intelligent evaluation engine
     const evaluation = evaluateUser(transactions, profile, goalsList);
@@ -45,26 +52,24 @@ export async function GET(request) {
     ];
 
     let tip = null;
-    if (evaluation.recommendations.length > 0) {
+    if (evaluation.recommendations && evaluation.recommendations.length > 0) {
       tip = evaluation.recommendations[0].action;
     }
 
-    let type = "L'Équilibré";
+    let type = profileData.type || "L'Équilibré";
     if (healthIndex.score >= 80) type = "Le Stratège";
     else if (healthIndex.score < 40) type = "L'Impulsif";
-    else if (profile?.riskTolerance?.includes('Très élevée') || profile?.riskTolerance?.includes('Élevée')) type = "L'Aventurier";
-    else if (profile?.riskTolerance?.includes('Très faible') || profile?.riskTolerance?.includes('Faible')) type = "Le Prudent";
 
     const pointsWon = Math.floor(Math.random() * 15) + 10;
     const percentile = Math.min(99, Math.floor(healthIndex.score * 0.95));
 
     return NextResponse.json({
-      income: analytics.income,
-      expensesTotal: analytics.expensesTotal,
-      savingsTotal: analytics.savingsTotal,
+      income: analytics.income || 0,
+      expensesTotal: analytics.expensesTotal || 0,
+      savingsTotal: analytics.savingsTotal || 0,
       investments: 0,
-      balance: analytics.balance,
-      expensesByCategory: analytics.expenseByCategory.length > 0 ? analytics.expenseByCategory.map(e => ({ name: e.category, value: e.amount })) : [{ name: 'Vide', value: 1 }],
+      balance: analytics.balance || 0,
+      expensesByCategory: analytics.expenseByCategory?.length > 0 ? analytics.expenseByCategory.map(e => ({ name: e.category, value: e.amount })) : [{ name: 'Vide', value: 1 }],
       evolution,
       tip,
       score: healthIndex.score,

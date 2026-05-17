@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import db from '@/lib/db';
 import jwt from 'jsonwebtoken';
 
 function verifyToken(req) {
@@ -7,7 +6,7 @@ function verifyToken(req) {
   if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
   const token = authHeader.split(' ')[1];
   try {
-    return jwt.verify(token, process.env.JWT_SECRET || 'supersecret');
+    return jwt.verify(token, process.env.JWT_SECRET || 'finguard_super_secret_key_123');
   } catch (e) {
     return null;
   }
@@ -27,30 +26,8 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Format invalide ou aucune transaction.' }, { status: 400 });
     }
 
-    const insertTransaction = db.prepare(`
-      INSERT INTO transactions (userId, amount, type, category, date, description)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `);
-
-    let count = 0;
-    const batch = db.transaction((rows) => {
-      for (const row of rows) {
-        if (!row.amount || !row.type || !row.category || !row.date) continue;
-        insertTransaction.run(
-          user.userId,
-          row.amount,
-          row.type,
-          row.category,
-          row.date,
-          row.description || 'Import Excel'
-        );
-        count++;
-      }
-    });
-
-    batch(transactions);
-
-    return NextResponse.json({ success: true, count, message: `${count} transactions imported.` }, { status: 201 });
+    // Mock API Success
+    return NextResponse.json({ success: true, count: transactions.length, message: `${transactions.length} transactions imported (Mock).` }, { status: 201 });
   } catch (error) {
     console.error('Import error:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });

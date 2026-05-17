@@ -1,5 +1,3 @@
-import db from '@/lib/db';
-import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { NextResponse } from 'next/server';
 
@@ -13,30 +11,20 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Email and password are required' }, { status: 400 });
     }
 
-    // Find user
-    const user = db.prepare('SELECT id, email, passwordHash FROM users WHERE email = ?').get(email);
-    if (!user) {
-      return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
-    }
-
-    // Verify password
-    const isMatch = bcrypt.compareSync(password, user.passwordHash);
-    if (!isMatch) {
-      return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
-    }
+    // Mock API Auth - We accept anything in this stateless demo
+    const mockUserId = 999000 + Math.floor(Math.random() * 1000);
 
     // Generate JWT
     const token = jwt.sign(
-      { userId: user.id, email: user.email },
+      { userId: mockUserId, email: email, isDemo: true, profileData: { type: 'Jeune Pro', income: 3200, habit: 'Équilibré', impulsivity: 'Modérée', risk: 'Modérée', transactions: [], goals: [] } },
       JWT_SECRET,
       { expiresIn: '7d' }
     );
 
-    // Return User sans password
-    const userData = { id: user.id, email: user.email };
+    const userData = { id: mockUserId, email: email };
 
     return NextResponse.json(
-      { message: 'Login successful', token, user: userData },
+      { message: 'Login successful (Mock)', token, user: userData },
       { status: 200 }
     );
   } catch (error) {

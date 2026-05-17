@@ -1,4 +1,3 @@
-import db from '@/lib/db';
 import jwt from 'jsonwebtoken';
 import { NextResponse } from 'next/server';
 import { evaluateUser } from '@/lib/engines/aiEngine';
@@ -6,21 +5,21 @@ import { calculateFinancialHealthIndex } from '@/lib/engines/optimizationEngine'
 
 const JWT_SECRET = process.env.JWT_SECRET || 'finguard_super_secret_key_123';
 
-function getUserId(request) {
+function getDecodedToken(request) {
   const authHeader = request.headers.get('Authorization');
   if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
   try {
     const token = authHeader.split(' ')[1];
     const decoded = jwt.verify(token, JWT_SECRET);
-    return decoded.userId;
+    return decoded;
   } catch {
     return null;
   }
 }
 
 export async function POST(request) {
-  const userId = getUserId(request);
-  if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const decoded = getDecodedToken(request);
+  if (!decoded) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
     const { message } = await request.json();
@@ -28,10 +27,16 @@ export async function POST(request) {
 
     const q = message.toLowerCase();
     
-    // Fetch user context
-    const profile = db.prepare('SELECT * FROM behavior_profiles WHERE userId = ?').get(userId);
-    const goals = db.prepare('SELECT * FROM goals WHERE userId = ?').all(userId);
-    const transactions = db.prepare('SELECT * FROM transactions WHERE userId = ?').all(userId);
+    const profileData = decoded.profileData || {};
+    const profile = profileData.type ? {
+      incomeLevel: profileData.income?.toString() || '3000',
+      spendingHabit: profileData.habit || 'Équilibré',
+      impulsivityLevel: profileData.impulsivity || 'Modérée',
+      riskTolerance: profileData.risk || 'Modérée',
+    } : null;
+    
+    const goals = profileData.goals || [];
+    const transactions = profileData.transactions || [];
 
     // Call the intelligent evaluation engine
     const evaluation = evaluateUser(transactions, profile, goals);

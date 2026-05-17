@@ -1,5 +1,3 @@
-import db from '@/lib/db';
-import bcrypt from 'bcryptjs';
 import { NextResponse } from 'next/server';
 
 export async function POST(request) {
@@ -13,24 +11,9 @@ export async function POST(request) {
       );
     }
 
-    // Check if user exists
-    const existingUser = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
-    if (existingUser) {
-      return NextResponse.json(
-        { error: 'Email is already registered' },
-        { status: 409 }
-      );
-    }
-
-    // Hash password
-    const salt = bcrypt.genSaltSync(10);
-    const passwordHash = bcrypt.hashSync(password, salt);
-
-    // Insert user
-    const info = db.prepare('INSERT INTO users (email, passwordHash) VALUES (?, ?)').run(email, passwordHash);
-
+    // Mock API Success
     return NextResponse.json(
-      { message: 'User created successfully', userId: info.lastInsertRowid },
+      { message: 'User created successfully (Mock)', userId: 999 },
       { status: 201 }
     );
   } catch (error) {
