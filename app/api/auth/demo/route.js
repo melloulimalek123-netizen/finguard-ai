@@ -1,5 +1,3 @@
-import db from '@/lib/db';
-import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { NextResponse } from 'next/server';
 
@@ -82,43 +80,25 @@ export async function POST(req) {
   try {
     const timestamp = Date.now();
     const demoEmail = "demo_" + timestamp + "@fin.ai";
-    const passwordHash = await bcrypt.hash('demo123', 10);
-
-    const insertUser = db.prepare('INSERT INTO users (email, passwordHash) VALUES (?, ?)');
-    const result = insertUser.run(demoEmail, passwordHash);
-    const userId = result.lastInsertRowid;
-
+    const mockUserId = 999000 + Math.floor(Math.random() * 1000); // ID mocké pour la session
+    
     // Select random profile
     const profileDef = PROFILES[Math.floor(Math.random() * PROFILES.length)];
 
-    // Insert Behavior Profile
-    db.prepare("INSERT INTO behavior_profiles (userId, incomeLevel, spendingHabit, impulsivityLevel, riskTolerance, planningLevel, financialGoal) VALUES (?, ?, ?, ?, ?, ?, ?)").run(userId, profileDef.income.toString(), profileDef.habit, profileDef.impulsivity, profileDef.risk, 'Mensuel', 'Optimisation');
-
-    // Insert Transactions
-    const insertTx = db.prepare('INSERT INTO transactions (userId, type, category, amount, description) VALUES (?, ?, ?, ?, ?)');
-    profileDef.transactions.forEach(tx => {
-      insertTx.run(userId, tx.type, tx.category, tx.amount, tx.desc);
-    });
-
-    // Insert Subscriptions
-    const insertSub = db.prepare('INSERT INTO subscriptions (userId, serviceName, amount) VALUES (?, ?, ?)');
-    profileDef.subscriptions.forEach(sub => {
-      insertSub.run(userId, sub.name, sub.amount);
-    });
-
-    // Insert Goals
-    const insertGoal = db.prepare('INSERT INTO goals (userId, goalName, targetAmount, currentAmount) VALUES (?, ?, ?, ?)');
-    profileDef.goals.forEach(g => {
-      insertGoal.run(userId, g.name, g.amount, g.current);
-    });
-
-    // Generate JWT
-    const token = jwt.sign({ userId, email: demoEmail }, JWT_SECRET, { expiresIn: '7d' });
+    // Generate JWT - On inclut les données du profil dans le token pour pouvoir 
+    // les réutiliser côté client sans dépendre de la base de données.
+    const token = jwt.sign({ 
+      userId: mockUserId, 
+      email: demoEmail,
+      isDemo: true,
+      profileData: profileDef 
+    }, JWT_SECRET, { expiresIn: '7d' });
 
     return NextResponse.json({
       success: true,
-      message: "Profil " + profileDef.type + " généré.",
-      user: { id: userId, email: demoEmail },
+      message: "Profil " + profileDef.type + " généré (Mode Mock/Serverless).",
+      user: { id: mockUserId, email: demoEmail },
+      profile: profileDef,
       token
     }, { status: 201 });
 
