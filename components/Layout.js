@@ -2,6 +2,7 @@
 
 import EcosystemNavigation from './EcosystemNavigation';
 import ProtectedRoute from './ProtectedRoute';
+import PurchaseWidget from './PurchaseWidget';
 
 export default function Layout({ children }) {
   return (
@@ -11,6 +12,7 @@ export default function Layout({ children }) {
         <main className="fade-in main-content">
           {children}
         </main>
+        <PurchaseWidget />
       </div>
       <style>{`
         .main-content {
